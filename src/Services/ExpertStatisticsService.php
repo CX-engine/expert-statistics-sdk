@@ -22,6 +22,9 @@ use Saloon\Http\Response;
  */
 class ExpertStatisticsService
 {
+    /** Cache seconds of live data (realtime agent statuses). */
+    public const REALTIME_TTL = 10;
+
     public function __construct(
         protected readonly ExpertStatisticsConnector $connector,
         protected readonly ResolvesActivePbxHost $hostResolver,
@@ -1023,6 +1026,7 @@ class ExpertStatisticsService
     }
 
     // --- Agent Stats ---
+    // Realtime status uses REALTIME_TTL; the others the default TTL.
     // Read-only realtime/historical agent statistics, all cached at the
     // default TTL.
 
@@ -1116,6 +1120,10 @@ class ExpertStatisticsService
     }
 
     /**
+     * Live agent statuses: cached 10 s only (the page polls every 15 s). With the
+     * default TTL (300 s) a status change took up to ~6 min to show, although the
+     * API has it within seconds.
+     *
      * @return array<string, mixed>
      */
     public function getAgentStatsRealtimeStatus(): array
@@ -1124,7 +1132,7 @@ class ExpertStatisticsService
             ->agentStats()
             ->realtimeStatus($host)
             ->throw()
-            ->json());
+            ->json(), self::REALTIME_TTL);
     }
 
     /**

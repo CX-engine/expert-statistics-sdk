@@ -51,7 +51,7 @@ class RealtimeStatus extends Component
         $this->loadData();
     }
 
-    /** Bound to wire:poll.60s in the view - mirrors the source page's refresh interval. */
+    /** Bound to wire:poll.15s in the view (data cached ExpertStatisticsService::REALTIME_TTL s). */
     public function poll(): void
     {
         $this->loadData();

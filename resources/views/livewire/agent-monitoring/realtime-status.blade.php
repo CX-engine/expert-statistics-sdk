@@ -9,7 +9,7 @@
     :subtitle="__('expert-statistics::pbx.expert_statistics.agent_monitoring_subtitle')"
 >
 
-<div wire:poll.60s="poll" class="space-y-5">
+<div wire:poll.15s="poll" class="space-y-5">
 
     {{-- Header --}}
     <div class="flex flex-wrap items-center justify-end gap-3">
