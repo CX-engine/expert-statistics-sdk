@@ -213,8 +213,8 @@ class Dashboard extends Component
             $grouped = PbxDataProcessor::groupInboundByDayAndHour($raw);
 
             $this->inboundKpis = PbxDataProcessor::calcInboundKpis($grouped);
-            $this->inboundChartByDay = PbxDataProcessor::buildAnsweredChartByDay($grouped['byDay'], $this->startDate, $this->endDate);
-            $this->inboundChartByHour = PbxDataProcessor::buildAnsweredChartByHour($grouped['byHour'], $this->startTime, $this->endTime);
+            $this->inboundChartByDay = $this->translateSeries(PbxDataProcessor::buildAnsweredChartByDay($grouped['byDay'], $this->startDate, $this->endDate));
+            $this->inboundChartByHour = $this->translateSeries(PbxDataProcessor::buildAnsweredChartByHour($grouped['byHour'], $this->startTime, $this->endTime));
         } catch (\Throwable) {
             $this->inboundKpis = [];
             $this->inboundChartByDay = [];
@@ -242,8 +242,8 @@ class Dashboard extends Component
             $grouped = PbxDataProcessor::groupOutboundByDayAndHour($raw);
 
             $this->outboundKpis = PbxDataProcessor::calcOutboundKpis($grouped);
-            $this->outboundChartByDay = PbxDataProcessor::buildOutboundChartByDay($grouped['byDay'], $this->startDate, $this->endDate);
-            $this->outboundChartByHour = PbxDataProcessor::buildOutboundChartByHour($grouped['byHour'], $this->startTime, $this->endTime);
+            $this->outboundChartByDay = $this->translateSeries(PbxDataProcessor::buildOutboundChartByDay($grouped['byDay'], $this->startDate, $this->endDate));
+            $this->outboundChartByHour = $this->translateSeries(PbxDataProcessor::buildOutboundChartByHour($grouped['byHour'], $this->startTime, $this->endTime));
         } catch (\Throwable) {
             $this->outboundKpis = [];
             $this->outboundChartByDay = [];
@@ -274,7 +274,7 @@ class Dashboard extends Component
 
             $raw = app(ExpertStatisticsService::class)->getUsersCalls($query);
 
-            $this->topUsersChartData = PbxDataProcessor::buildTopUsersChart($raw);
+            $this->topUsersChartData = $this->translateSeries(PbxDataProcessor::buildTopUsersChart($raw));
         } catch (\Throwable) {
             $this->topUsersChartData = [];
         }
@@ -305,7 +305,11 @@ class Dashboard extends Component
                     $this->totals['outbound']['calls'],
                     $this->totals['internal']['calls'],
                 ],
-                'labels' => ['Inbound', 'Outbound', 'Internal'],
+                'labels' => [
+                    __('expert-statistics::pbx.dashboards.inboundCallsLabel'),
+                    __('expert-statistics::pbx.dashboards.outboundCallsLabel'),
+                    __('expert-statistics::pbx.dashboards.internalCallsLabel'),
+                ],
                 'colors' => ['#0EA5E9', '#00E396', '#eab308'],
             ];
         } catch (\Throwable $e) {
@@ -327,8 +331,8 @@ class Dashboard extends Component
 
             $raw = app(ExpertStatisticsService::class)->getTrendMonthly($query);
             $charts = PbxDataProcessor::buildTrendCharts($raw);
-            $this->answeredChart = $charts['answered'];
-            $this->waitTimeChart = $charts['waitTime'];
+            $this->answeredChart = $this->translateSeries($charts['answered']);
+            $this->waitTimeChart = $this->translateSeries($charts['waitTime']);
         } catch (\Throwable) {
             $this->answeredChart = [];
             $this->waitTimeChart = [];
@@ -354,6 +358,36 @@ class Dashboard extends Component
     public function render(): View
     {
         return view('expert-statistics::livewire.dashboard');
+    }
+
+    /**
+     * Legend / tooltip names in the user's language. PbxDataProcessor names its
+     * series in English, and the My Queues / My Users pages look them up by
+     * those names, so they are translated here rather than in the builders.
+     *
+     * @param  array<string, mixed>  $chart
+     * @return array<string, mixed>
+     */
+    private function translateSeries(array $chart): array
+    {
+        $names = [
+            'Answered' => __('expert-statistics::pbx.dashboards.answered'),
+            'Unanswered' => __('expert-statistics::pbx.dashboards.unanswered'),
+            'Inbound' => __('expert-statistics::pbx.dashboards.inboundCallsLabel'),
+            'Outbound' => __('expert-statistics::pbx.dashboards.outboundCallsLabel'),
+            'Internal' => __('expert-statistics::pbx.dashboards.internalCallsLabel'),
+            'Total Calls' => __('expert-statistics::pbx.dashboards.totalCallsTitle'),
+            'Answered Calls' => __('expert-statistics::pbx.dashboards.answered'),
+            'Answer Rate %' => __('expert-statistics::pbx.dashboards.answerRate').' (%)',
+            'Average Wait Time' => __('expert-statistics::pbx.dashboards.avgWaitTime'),
+        ];
+
+        $chart['series'] = array_map(
+            fn (array $serie): array => [...$serie, 'name' => $names[$serie['name']] ?? $serie['name']],
+            $chart['series'] ?? [],
+        );
+
+        return $chart;
     }
 
     private function applyPeriod(string $period): void

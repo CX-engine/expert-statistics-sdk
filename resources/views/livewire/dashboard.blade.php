@@ -981,14 +981,14 @@
                                         labels: { rotate: -65, rotateAlways: true, showDuplicates: false },
                                     },
                                     yaxis: [
-                                        { title: { text: '{{ __('expert-statistics::pbx.dashboards.calls') }}' }, seriesName: 'Total Calls' },
-                                        { seriesName: 'Answered Calls', show: false },
+                                        { title: { text: '{{ __('expert-statistics::pbx.dashboards.calls') }}' }, seriesName: d.series?.[0]?.name },
+                                        { seriesName: d.series?.[1]?.name, show: false },
                                         {
                                             opposite: true,
                                             title: { text: '{{ __('expert-statistics::pbx.dashboards.answerRate') }} (%)' },
                                             min: 0, max: 100,
                                             labels: { formatter: v => v + '%' },
-                                            seriesName: 'Answer Rate %',
+                                            seriesName: d.series?.[2]?.name,
                                         },
                                     ],
                                     colors: ['#0d9488', '#84cc16', '#0d9488'],
