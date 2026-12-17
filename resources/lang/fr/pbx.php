@@ -176,6 +176,7 @@ return [
         // Onglet wallboard
         'wallboard' => [
             'livePreview' => 'Aperçu en direct',
+            'noLiveData' => 'Les données en direct ne sont pas activées pour votre PBX : les wallboards affichent des statistiques agrégées.',
             'publicInactive' => 'Ce mur d\'affichage est inactif.',
             'publicNotFound' => 'Mur d\'affichage introuvable.',
             'noData' => 'Aucune donnée pour le moment.',
@@ -919,6 +920,8 @@ return [
         'nav_agent_monitoring_live' => 'En direct',
         'nav_agent_monitoring_status_breakdown' => 'Répartition des statuts',
         'nav_agent_monitoring_queue_connection' => 'Connexion aux files',
+        'feature_unavailable' => 'Cette fonctionnalité n\'est pas activée pour votre PBX.',
+        'feature_unavailable_contact' => 'Contactez votre conseiller commercial pour savoir comment y accéder.',
         'agent_monitoring_consolidated' => 'Vue consolidée',
 
         // Supervision des agents — page Répartition des statuts

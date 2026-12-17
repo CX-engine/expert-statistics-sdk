@@ -4,6 +4,7 @@ namespace CXEngine\ExpertStatistics\Livewire\AgentMonitoring;
 
 use Carbon\Carbon;
 use CXEngine\ExpertStatistics\Concerns\AuthorizesExpertStatisticsAccess;
+use CXEngine\ExpertStatistics\Concerns\DetectsAvailableData;
 use CXEngine\ExpertStatistics\Concerns\HasPbxElementSelector;
 use CXEngine\ExpertStatistics\Concerns\RequiresExpertStatisticsActivation;
 use CXEngine\ExpertStatistics\Services\ExpertStatisticsService;
@@ -23,6 +24,7 @@ use Livewire\Component;
 class StatusBreakdown extends Component
 {
     use AuthorizesExpertStatisticsAccess;
+    use DetectsAvailableData;
     use RequiresExpertStatisticsActivation;
     use HasPbxElementSelector;
 
@@ -69,6 +71,7 @@ class StatusBreakdown extends Component
 
     public function mount(): void
     {
+        $this->detectAvailableData(fn (ExpertStatisticsService $service): array => $service->getAgentStatsHasData());
         $this->restoreExpertStatsFilters();
         $this->applyPeriod($this->selectedPeriod);
         $this->loadPbxElements();
@@ -86,7 +89,7 @@ class StatusBreakdown extends Component
 
     public function loadData(): void
     {
-        if (! $this->dn || ! $this->startDate || ! $this->endDate) {
+        if ($this->dataUnavailable || ! $this->dn || ! $this->startDate || ! $this->endDate) {
             return;
         }
 

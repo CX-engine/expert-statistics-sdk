@@ -48,6 +48,14 @@
 @else
     <div class="space-y-6">
 
+        {{-- No live feed on this host: the wallboards fall back to aggregated call data --}}
+        @if (! $wallboardHasLiveData)
+            <div class="rounded-xl bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-200 dark:border-yellow-900 px-4 py-3 text-sm text-yellow-800 dark:text-yellow-300">
+                {{ __('expert-statistics::pbx.config.wallboard.noLiveData') }}
+                {{ __('expert-statistics::pbx.expert_statistics.feature_unavailable_contact') }}
+            </div>
+        @endif
+
         {{-- Live preview --}}
         <div class="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm" wire:poll.10s="refreshWallboardPreview">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 dark:border-gray-700 px-4 py-3">

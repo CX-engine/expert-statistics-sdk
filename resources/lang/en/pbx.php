@@ -176,6 +176,7 @@ return [
         // Wallboard tab
         'wallboard' => [
             'livePreview' => 'Live preview',
+            'noLiveData' => 'Live data is not enabled for your PBX: wallboards show aggregated statistics.',
             'publicInactive' => 'This wallboard is inactive.',
             'publicNotFound' => 'Wallboard not found.',
             'noData' => 'No data yet.',
@@ -920,6 +921,8 @@ return [
         'nav_agent_monitoring_live' => 'Live',
         'nav_agent_monitoring_status_breakdown' => 'Status breakdown',
         'nav_agent_monitoring_queue_connection' => 'Queue connection',
+        'feature_unavailable' => 'This feature is not enabled for your PBX.',
+        'feature_unavailable_contact' => 'Contact your sales representative to find out how to access it.',
         'agent_monitoring_consolidated' => 'Consolidated view',
 
         // Agent Monitoring — Status breakdown page

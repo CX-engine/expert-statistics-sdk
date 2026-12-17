@@ -3,6 +3,7 @@
 namespace CXEngine\ExpertStatistics\Livewire\AgentMonitoring;
 
 use CXEngine\ExpertStatistics\Concerns\AuthorizesExpertStatisticsAccess;
+use CXEngine\ExpertStatistics\Concerns\DetectsAvailableData;
 use CXEngine\ExpertStatistics\Concerns\RequiresExpertStatisticsActivation;
 use CXEngine\ExpertStatistics\Services\ExpertStatisticsService;
 use CXEngine\ExpertStatistics\Support\PbxDataProcessor;
@@ -19,6 +20,7 @@ use Livewire\Component;
 class RealtimeStatus extends Component
 {
     use AuthorizesExpertStatisticsAccess;
+    use DetectsAvailableData;
     use RequiresExpertStatisticsActivation;
 
     public string $searchTerm = '';
@@ -48,6 +50,7 @@ class RealtimeStatus extends Component
 
     public function mount(): void
     {
+        $this->detectAvailableData(fn (ExpertStatisticsService $service): array => $service->getAgentStatsHasDataLive());
         $this->loadData();
     }
 
@@ -241,6 +244,10 @@ class RealtimeStatus extends Component
 
     private function loadData(): void
     {
+        if ($this->dataUnavailable) {
+            return;
+        }
+
         try {
             $service = app(ExpertStatisticsService::class);
             $result = $service->getAgentStatsRealtimeStatus();

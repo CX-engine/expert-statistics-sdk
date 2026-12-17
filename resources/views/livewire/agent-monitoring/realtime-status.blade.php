@@ -9,7 +9,11 @@
     :subtitle="__('expert-statistics::pbx.expert_statistics.agent_monitoring_subtitle')"
 >
 
-<div wire:poll.15s="poll" class="space-y-5">
+<div @if (! $dataUnavailable) wire:poll.15s="poll" @endif class="space-y-5">
+
+@if ($dataUnavailable)
+    <x-expert-statistics::feature-unavailable :title="__('expert-statistics::pbx.expert_statistics.nav_realtime_status')" />
+@else
 
     {{-- Header --}}
     <div class="flex flex-wrap items-center justify-end gap-3">
@@ -488,6 +492,8 @@
             @endif
         </div>
     </div>
+
+@endif
 
 </div>
 

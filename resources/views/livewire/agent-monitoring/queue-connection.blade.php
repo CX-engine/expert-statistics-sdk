@@ -2,6 +2,10 @@
 
 <div class="space-y-5">
 
+@if ($dataUnavailable)
+    <x-expert-statistics::feature-unavailable :title="__('expert-statistics::pbx.expert_statistics.agent_monitoring_queue_connection_title')" />
+@else
+
     {{-- Header: agent selector + consolidated toggle --}}
     <div class="flex flex-wrap justify-between items-start gap-3">
         <x-expert-statistics::element-selector :urlType="$urlType" :pbxElements="$pbxElements"
@@ -231,6 +235,8 @@
 
         </div>
     @endif
+
+@endif
 
 </div>
 
