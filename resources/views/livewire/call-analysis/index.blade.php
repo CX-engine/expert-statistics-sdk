@@ -450,22 +450,27 @@
                 $answeredByName = $outcome['answered_by']
                     ? ($outcome['answered_by']['name'] ?: ($pbxMap['extensions'][$outcome['answered_by']['dn']] ?? $outcome['answered_by']['dn']))
                     : null;
-                $destDn = ''; $destType = ''; $destName = null;
+                $destDn = ''; $destType = ''; $destName = null; $destStep = [];
                 foreach ($flow as $_fs) {
-                    if (($_fs['segment_type'] ?? '') === 'ping' && ! empty($_fs['to_dn'])) {
-                        $destDn   = $_fs['to_dn'];
+                    if (($_fs['segment_type'] ?? '') === 'ping' && (! empty($_fs['to_dn']) || ! empty($_fs['to_number']))) {
+                        $destStep = $_fs;
+                        $destDn   = $_fs['to_dn'] ?? '';
                         $destType = $_fs['to_type'] ?? '';
                         $destName = $_fs['to_name'] ?? null;
                     }
                 }
+                // An external number: the dialled number (not the trunk DN), its contact name and caller number group.
+                $destParty = $this->externalParty($destStep);
 
                 $callerDisplay = in_array($direction, ['internal', 'outbound', 'unknown'])
                     ? ($pbxMap['extensions'][$callerDn] ?? $callerDn)
                     : $callerDn;
 
-                $callerCompanyName = ($callerDisplay === $callerDn) ? ($callerGroupMap[$callerDn] ?? null) : null;
+                $callerCompanyName = ($callerDisplay === $callerDn) ? $this->callerGroupName((string) $callerDn) : null;
 
-                $destDisplay = $this->resolveStepName($destDn, $destType, $destName);
+                $destDisplay = $destParty
+                    ? ($destParty['name'] ?? $destParty['number'])
+                    : $this->resolveStepName($destDn, $destType, $destName);
 
                 $typeLabels = [
                     'extension' => 'Extension',
@@ -507,6 +512,12 @@
                             <x-heroicon-m-arrow-right class="w-3 h-3 text-gray-400 shrink-0" />
                             <span class="text-sm text-gray-600 dark:text-gray-400 truncate">
                                 {{ $destDisplay ?: '—' }}
+                                @if ($destParty && $destParty['name'])
+                                    <span class="text-xs text-gray-400 dark:text-gray-500 font-mono">({{ $destParty['number'] }})</span>
+                                @endif
+                                @if ($destParty && $destParty['group'])
+                                    <span class="text-xs text-gray-400 dark:text-gray-500">({{ $destParty['group'] }})</span>
+                                @endif
                             </span>
                         </div>
 
@@ -584,7 +595,9 @@
                                 $fpToDn   = $fpStep['to_dn'] ?? '';
                                 $fpToType = $fpStep['to_type'] ?? '';
                                 $fpLabel  = $fpStep['to_name'] ?? null;
-                                if (! $fpLabel && $fpToDn) {
+                                if ($fpParty = $this->externalParty($fpStep)) {
+                                    $fpLabel = $fpParty['name'] ?? $fpParty['number'];
+                                } elseif (! $fpLabel && $fpToDn) {
                                     if ($fpToType === 'extension') {
                                         $fpLabel = $pbxMap['extensions'][$fpToDn] ?? $fpToDn;
                                     } elseif ($fpToType === 'queue') {
@@ -644,6 +657,12 @@
                                 $toType   = $step['to_type'] ?? '';
                                 $toDn     = $step['to_dn'] ?? '';
                                 $toName   = $step['to_name'] ?? null;
+                                // An external number: show the dialled number (to_dn is the trunk DN), its contact name and group.
+                                $toParty  = $this->externalParty($step);
+                                if ($toParty) {
+                                    $toDn   = $toParty['number'];
+                                    $toName = $toParty['name'] ? "{$toParty['name']} ({$toParty['number']})" : null;
+                                }
                                 $action   = $step['action'] ?? '';
                                 $stepInfo = $this->describeStep($step, $direction);
                                 $segmentLabelKey = $stepInfo['label'];
@@ -772,6 +791,9 @@
                                                     <x-heroicon-m-phone class="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 shrink-0" />
                                                 @endif
                                                 <span class="font-medium text-gray-800 dark:text-gray-200">{{ $toDisplay }}</span>
+                                                @if ($toParty && $toParty['group'])
+                                                    <span class="text-xs text-gray-400 dark:text-gray-500">({{ $toParty['group'] }})</span>
+                                                @endif
                                                 @if ($toTypeLabel)
                                                     <span class="text-xs text-gray-400 dark:text-gray-500">({{ $toTypeLabel }})</span>
                                                 @endif

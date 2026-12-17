@@ -118,7 +118,7 @@ class CallAnalysis extends Component
     /** @var array<string, mixed> */
     public array $pbxMap = [];
 
-    /** @var array<string, string> Maps caller number => resource group name (type 99) */
+    /** @var array<string, string> Maps PbxDataProcessor::phoneKey() of a caller number => resource group name (type 99) */
     public array $callerGroupMap = [];
 
     /** @var array<int, array<string, mixed>> Caller resource groups for the filter selector */
@@ -405,6 +405,20 @@ class CallAnalysis extends Component
         return PbxDataProcessor::buildFlowPreview($flow);
     }
 
+    /**
+     * @param  array<string, mixed>  $step
+     * @return array{number: string, name: ?string, group: ?string}|null
+     */
+    public function externalParty(array $step): ?array
+    {
+        return PbxDataProcessor::externalParty($step, $this->callerGroupMap);
+    }
+
+    public function callerGroupName(string $number): ?string
+    {
+        return PbxDataProcessor::callerGroupName($number, $this->callerGroupMap);
+    }
+
     public function resolveStepName(string $dn, string $type, ?string $name): string
     {
         return PbxDataProcessor::resolveStepName($dn, $type, $name, $this->pbxMap);
@@ -563,7 +577,11 @@ class CallAnalysis extends Component
 
             foreach (collect($resourceGroups)->filter(fn(array $g): bool => ($g['type'] ?? null) == 99)->values() as $group) {
                 foreach (json_decode($group['resources'] ?? '[]', true) ?? [] as $number) {
-                    $this->callerGroupMap[(string) $number] ??= $group['name'];
+                    $key = PbxDataProcessor::phoneKey((string) $number);
+
+                    if ($key !== '') {
+                        $this->callerGroupMap[$key] ??= $group['name'];
+                    }
                 }
             }
 

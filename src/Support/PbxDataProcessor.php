@@ -642,7 +642,7 @@ class PbxDataProcessor
                 continue;
             }
 
-            $key = ($step['to_dn'] ?? '').':'.($step['to_type'] ?? '');
+            $key = ((($step['to_type'] ?? '') === 'world' ? ($step['to_number'] ?? null) : null) ?: ($step['to_dn'] ?? '')).':'.($step['to_type'] ?? '');
             $last = count($preview) - 1;
             $stepSecs = (int) ($step['duration'] ?? 0);
             $stepAnswered = ! empty($step['answered_at']) || (bool) ($step['answered'] ?? false);
@@ -660,6 +660,8 @@ class PbxDataProcessor
                     'to_dn' => $step['to_dn'] ?? '',
                     'to_type' => $step['to_type'] ?? '',
                     'to_name' => $step['to_name'] ?? null,
+                    'to_number' => $step['to_number'] ?? null,
+                    'to_contact_name' => $step['to_contact_name'] ?? null,
                     'count' => 1,
                     'total_secs' => $stepSecs,
                     'answered' => $stepAnswered,
@@ -805,7 +807,10 @@ class PbxDataProcessor
                 continue;
             }
 
-            $answeredBy ??= ['dn' => (string) ($segment['to_dn'] ?? ''), 'name' => $segment['to_name'] ?? null];
+            $party = self::externalParty($segment, []);
+            $answeredBy ??= $party
+                ? ['dn' => $party['number'], 'name' => $party['name']]
+                : ['dn' => (string) ($segment['to_dn'] ?? ''), 'name' => $segment['to_name'] ?? null];
 
             if (empty($destinationDns)) {
                 continue;
@@ -839,6 +844,61 @@ class PbxDataProcessor
             'answered_by' => $answeredBy,
             'filter_answered' => $filterResult,
         ];
+    }
+
+    /**
+     * The external party a step reaches (a 'world' step): the dialled
+     * number, its contact name and its caller number group.
+     *
+     * On a leg routed through a trunk, to_dn is the trunk DN (e.g. 10001),
+     * so the number comes from to_number and the name from to_contact_name
+     * (expert-stats leaves out the trunk's own name). Responses without
+     * those fields fall back to to_dn / to_name.
+     *
+     * @param  array<string, mixed>  $step
+     * @param  array<string, string>  $callerGroupMap  phoneKey() => caller number group name
+     * @return array{number: string, name: ?string, group: ?string}|null
+     */
+    public static function externalParty(array $step, array $callerGroupMap): ?array
+    {
+        if (($step['to_type'] ?? '') !== 'world') {
+            return null;
+        }
+
+        $number = (string) (($step['to_number'] ?? null) ?: ($step['to_dn'] ?? ''));
+
+        if ($number === '') {
+            return null;
+        }
+
+        $name = array_key_exists('to_contact_name', $step) ? $step['to_contact_name'] : ($step['to_name'] ?? null);
+
+        return [
+            'number' => $number,
+            'name' => filled($name) && $name !== $number ? (string) $name : null,
+            'group' => self::callerGroupName($number, $callerGroupMap),
+        ];
+    }
+
+    /**
+     * Comparison key of a phone number, so 0170373170, +33170373170 and
+     * 0033170373170 match: its last 9 digits, or all its digits when shorter.
+     */
+    public static function phoneKey(string $number): string
+    {
+        $digits = (string) preg_replace('/\D/', '', $number);
+
+        return strlen($digits) >= 9 ? substr($digits, -9) : $digits;
+    }
+
+    /**
+     * @param  array<string, string>  $callerGroupMap  phoneKey() => caller number group name
+     */
+    public static function callerGroupName(string $number, array $callerGroupMap): ?string
+    {
+        $key = self::phoneKey($number);
+
+        return $key === '' ? null : ($callerGroupMap[$key] ?? null);
     }
 
     /**

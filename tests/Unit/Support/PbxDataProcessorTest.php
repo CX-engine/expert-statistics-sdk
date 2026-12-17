@@ -461,3 +461,20 @@ it('maps API step actions to translated notes and drops the ones the timeline ar
         ->and(PbxDataProcessor::actionNoteKey("a laissé l'utilisateur patienter, puis l'a redirigé vers"))->toBeNull()
         ->and(PbxDataProcessor::actionNoteKey("a laissé le téléphone sonner et n'a pas répondu"))->toBe('expert-statistics::pbx.expert_statistics.cfa_action_rang_no_answer');
 });
+
+it('resolves the external party of a step from its dialled number', function () {
+    $groups = [PbxDataProcessor::phoneKey('0170373170') => 'Suppliers'];
+    $step = ['to_type' => 'world', 'to_dn' => '10001', 'to_name' => 'Destiny', 'to_number' => '0033170373170', 'to_contact_name' => null];
+
+    expect(PbxDataProcessor::externalParty($step, $groups))->toBe(['number' => '0033170373170', 'name' => null, 'group' => 'Suppliers'])
+        ->and(PbxDataProcessor::externalParty(['to_type' => 'world', 'to_dn' => '0612345678', 'to_name' => 'Networth'], []))
+        ->toBe(['number' => '0612345678', 'name' => 'Networth', 'group' => null])
+        ->and(PbxDataProcessor::externalParty(['to_type' => 'extension', 'to_dn' => '101'], $groups))->toBeNull();
+});
+
+it('matches phone numbers across national and international formats', function () {
+    expect(PbxDataProcessor::phoneKey('0170373170'))->toBe(PbxDataProcessor::phoneKey('+33 1 70 37 31 70'))
+        ->and(PbxDataProcessor::phoneKey('0033170373170'))->toBe('170373170')
+        ->and(PbxDataProcessor::phoneKey('101'))->toBe('101')
+        ->and(PbxDataProcessor::phoneKey('Anonymous'))->toBe('');
+});

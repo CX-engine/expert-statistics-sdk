@@ -79,3 +79,42 @@ it('shows the call as answered by the filtered user', function () {
         ->assertSee('Answered by VIALLIS Veronika')
         ->assertDontSee('Not answered by');
 });
+
+/** An outbound call from extension 005 through trunk 10001 to 0170373170, answered. */
+function outboundCardsCall(array $worldStep = []): array
+{
+    return [
+        'call_id' => 2,
+        'direction' => 'outbound',
+        'caller' => '005',
+        'did' => '',
+        'start' => '2026-11-20 10:00:00',
+        'end' => '2026-11-20 10:01:00',
+        'flow' => [
+            ['segment_type' => 'ping', 'from_type' => 'extension', 'from_dn' => '005', 'to_type' => 'world', 'to_dn' => '10001', 'to_name' => 'Destiny', 'to_number' => '0170373170', 'to_contact_name' => null, 'duration' => 55, 'started_at' => '2026-11-20 10:00:00', 'ended_at' => '2026-11-20 10:01:00', 'answered_at' => '2026-11-20 10:00:05', 'answered' => true, 'action' => "terminé l'appel", ...$worldStep],
+        ],
+    ];
+}
+
+it('shows the dialled number of an outbound call instead of the trunk', function () {
+    Livewire::test(CallAnalysis::class)
+        ->set('filtersApplied', true)
+        ->set('calls', [outboundCardsCall()])
+        ->set('pbxMap', ['extensions' => ['005' => 'Jean-Marc GUIBERT'], 'call_queues' => []])
+        ->assertSee('0170373170')
+        ->assertSee('Answered by 0170373170')
+        ->assertDontSee('10001')
+        ->assertDontSee('Destiny');
+});
+
+it('shows the contact name and caller number group of the dialled number', function () {
+    Livewire::test(CallAnalysis::class)
+        ->set('filtersApplied', true)
+        ->set('calls', [outboundCardsCall(['to_contact_name' => 'Networth', 'to_number' => '+33170373170'])])
+        ->set('pbxMap', ['extensions' => ['005' => 'Jean-Marc GUIBERT'], 'call_queues' => []])
+        ->set('callerGroupMap', ['170373170' => 'Suppliers'])
+        ->assertSee('Networth')
+        ->assertSee('(+33170373170)')
+        ->assertSee('(Suppliers)')
+        ->assertDontSee('10001');
+});
