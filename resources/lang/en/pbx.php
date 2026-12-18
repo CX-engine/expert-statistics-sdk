@@ -312,6 +312,7 @@ return [
             'title' => 'Active Host',
             'description' => 'Choose which linked host is used by default for this customer\'s statistics.',
             'select' => 'Active host',
+            'placeholder' => 'Choose a host',
             'noHosts' => 'No active hosts are linked to this customer yet.',
         ],
 

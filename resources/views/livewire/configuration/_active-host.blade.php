@@ -13,6 +13,12 @@
                 </label>
                 <select id="selectedActiveHostName" wire:model="selectedActiveHostName" @disabled(! $this->canModify())
                     class="block w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white shadow-sm text-sm focus:ring-primary-500 focus:border-primary-500 disabled:opacity-50 disabled:cursor-not-allowed">
+                    {{-- No listed host is the active one (e.g. the active host belongs to another
+                         account): without this placeholder the browser would show the first host
+                         as selected while nothing is, and saving would silently do nothing. --}}
+                    @if ($selectedActiveHostName === null)
+                        <option value="">{{ __('expert-statistics::pbx.config.activeHost.placeholder') }}</option>
+                    @endif
                     @foreach ($availableHosts as $host)
                         <option value="{{ $host['name'] }}">{{ $host['label'] }}</option>
                     @endforeach
